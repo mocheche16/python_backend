@@ -1,20 +1,35 @@
-#!Routers
-#Para no iniciar un servidor por archivo, vamos a enrutar tods a main
+# ============================================================
+# ROUTER: Productos
+# ============================================================
+# Los routers permiten organizar las rutas en módulos separados
+# para no tener que iniciar un servidor por cada archivo.
+# Luego se importan y registran en main.py con include_router()
+# ============================================================
 
-#* Importamos APIRouter de FastAPI
 from fastapi import APIRouter
 
-#* El atributo prefix se usa cuando definimos un router y todas las rutas van a compartir el mismo prefijo
-#* El atributo responses agregamos el codigo de estado en caso de fallo para documentar y personalizar las posibles respuestas HTTP que devolvemos en el endpoint
-
+# APIRouter permite definir rutas agrupadas bajo un prefijo común
+# - prefix: todas las rutas del router comenzarán con "productos"
+# - responses: personaliza la respuesta HTTP para errores comunes
+# - tags: agrupa los endpoints en la documentación automática (Swagger)
 router_products = APIRouter(prefix="productos", responses={404: {"description": "Producto no encontrado"}}, tags = ["productos"])
 
+# Base de datos simulada (lista en memoria)
 productos_lista = ["Producto 1", "Producto 2", "Producto 3", "Producto 4"]
 
+# ------------------------------------------------------------
+# GET /productos/
+# Retorna la lista completa de productos
+# ------------------------------------------------------------
 @router_products.get("/")
 async def producto():
     return productos_lista
 
+# ------------------------------------------------------------
+# GET /productos/{id}
+# Retorna un producto específico según su índice en la lista
+# El parámetro {id} se captura como path parameter
+# ------------------------------------------------------------
 @router_products.get("/{id}")
 async def productos_por_id(id:int):
-    return productos_por_id[id]
+    return productos_lista[id]

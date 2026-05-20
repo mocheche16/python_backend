@@ -1,67 +1,69 @@
-#!      pip install "fastapi[standard]"
-#!      py -m pip install "fastapi[standard]"
-#!      python -m pip install "fastapi[standard]"
+# ============================================================
+# INSTALACION
+# ============================================================
+# Comandos para instalar FastAPI con todas sus dependencias:
+#   pip install "fastapi[standard]"
+#   py -m pip install "fastapi[standard]"
+#   python -m pip install "fastapi[standard]"
+#
+# Comandos para ejecutar el servidor de desarrollo:
+#   fastapi dev main.py
+#   py -m fastapi dev main.py
+#   python -m fastapi dev main.py
+# ============================================================
 
-#Importamos la biblioteca FastAPI que instalamos
+# Importamos la clase FastAPI desde el framework
 from fastapi import FastAPI
 
-#Creamos una instancia de la clase FastAPI
-#Esta isntancia "app" será nuestra aplicación princiapl y contendrá todas las rutas y configuraciones
+# Creamos la instancia principal de la aplicación
+# "app" será el núcleo de la API y contendrá todas las rutas y configuraciones
 app = FastAPI()
 
-#Llamamos nuestra aplicación con el decorador @
-#Vamos a realizar una petición HTTP GET a la ruta "/"
+# ------------------------------------------------------------
+# ENDPOINT: Raíz "/"
+# GET: Método HTTP usado al navegar a una URL desde el navegador
+# async: Permite manejar múltiples solicitudes de forma concurrente
+# ------------------------------------------------------------
 @app.get("/")
-#El async nos permite atender varias solicitudes al tiempo, ejemplo las notificaciones de instagram
-
-#El GET es todo lo quie hacemos cuando vamos a un explorador y llamamos una web
 async def principal():
-    #La funcion devuelve un diccionario (JSON) cuando el usuario haga la petición
+    # Retorna un diccionario que FastAPI convierte automáticamente a JSON
     return {"hola":"mostro"}
 
-#*      fastapi dev main.py
-#*      py -m fastapi dev main.py
-#*      python -m fastapi dev main.py
-
-
-#!Tipos de peticiones HTTP
-#POST: Para crear datos
-#GET: Para leer datos
-#PUT: Para actualizar datos
-#DELETE: Para eliminar datos
-
+# ------------------------------------------------------------
+# ENDPOINT: "/url"
+# Retorna un objeto JSON con una URL de ejemplo
+# ------------------------------------------------------------
 @app.get("/url")
 async def url():
     return {"url":"https://google.com&quot;"}
 
-
-#!ROUTERS
+# ------------------------------------------------------------
+# ROUTERS (sub-módulos)
+# Importamos los routers definidos en archivos separados
+# para mantener el código organizado por funcionalidad
+# ------------------------------------------------------------
 from routers.productos import router_products
 from routers.user import router_user
 from routers.categorias import router_categorias
 
-
-#* Routers, llamamos al contenido completo de la API
-#* No incluimos el "@" porque no estamos haciendo una petición
+# Vinculamos cada router a la aplicación principal
+# include_router() registra todas las rutas del router en la app
 app.include_router(router_products)
 app.include_router(router_user)
 app.include_router(router_categorias)
 
-
-
-
-#! Recursos Estaticos
-
-#* Vamos a exponer recursos estaticos, imagenes, documentos etc...
-
-#* Importamos el submodulo staticfiles de FastAPI para servir archivos
+# ------------------------------------------------------------
+# RECURSOS ESTATICOS
+# Exponemos archivos estáticos (imágenes, documentos, etc.)
+# desde la carpeta "static" para que sean accesibles via HTTP
+# ------------------------------------------------------------
 from fastapi.staticfiles import StaticFiles
 
-#* StaticFiles(directory="static") indica que los archivos se van a alojar desde la carpeta llamada "static"
-
-#* name="static" es un identificador interno opcional, para la documentación
-
-#* La funcion mount() se utiliza para montar aplicaciones o directorios estaticos dentro de nuestra aplicacion principal
+# mount() monta un subdirectorio estático dentro de la app
+# - "/static" es la ruta URL base para acceder a los archivos
+# - directory="static" es la carpeta física en el proyecto
+# - name="static" es un identificador interno (opcional)
 app.mount("/static", StaticFiles(directory = "static",name = "static"))
 
-#? http://127.0.0.1:8000/static/images/Bajo.webp
+# URL de ejemplo para acceder a un recurso estático:
+# http://127.0.0.1:8000/static/images/Bajo.webp

@@ -1,16 +1,28 @@
-from typing import List
+# ============================================================
+# ROUTER: Usuarios
+# ============================================================
+# CRUD completo de usuarios con operaciones:
+#   GET    -> Listar, filtrar, contar y obtener por ID
+#   POST   -> Crear
+#   DELETE -> Eliminar
+# ============================================================
 
+from typing import List
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+# Configuración del router sin prefijo (rutas directas)
 router_user = APIRouter(
     prefix="",
     tags=["users"],
     responses={404: {"description": "Usuario no encontrado"}},
 )
 
-
-
+# ------------------------------------------------------------
+# MODELO: User
+# Define la estructura de datos de un usuario usando Pydantic
+# FastAPI valida automáticamente los datos contra este modelo
+# ------------------------------------------------------------
 class User(BaseModel):
     id: int
     name: str
@@ -18,21 +30,28 @@ class User(BaseModel):
     url: str
     age: int
 
-
+# Base de datos simulada (lista de usuarios en memoria)
 users_list: List[User] = [
     User(id=1, name="Putin", username="La pampara", url="https://rusia.com", age=40),
     User(id=2, name="Trump", username="El mostro", url="https://EEUU.com", age=40),
     User(id=3, name="Kim jong", username="La bestia", url="https://NorthKorea.com", age=40),
 ]
 
-
+# ------------------------------------------------------------
+# FUNCION AUXILIAR: search_user
+# Busca un usuario por su ID dentro de la lista
+# Retorna el usuario si existe, o None si no se encuentra
+# ------------------------------------------------------------
 def search_user(user_id: int) -> User | None:
     for u in users_list:
         if u.id == user_id:
             return u
     return None
 
-
+# ------------------------------------------------------------
+# GET /usersclass
+# Retorna la lista completa de usuarios
+# ------------------------------------------------------------
 @router_user.get(
     "/usersclass",
     summary="Listar usuarios",
@@ -41,7 +60,11 @@ def search_user(user_id: int) -> User | None:
 async def usersclass():
     return users_list
 
-
+# ------------------------------------------------------------
+# GET /users/age?min_age=
+# Filtra usuarios cuya edad sea mayor o igual a min_age
+# min_age se pasa como query parameter en la URL
+# ------------------------------------------------------------
 @router_user.get(
     "/users/age",
     summary="Filtrar usuarios por edad mínima",
@@ -50,7 +73,10 @@ async def usersclass():
 async def users_age(min_age: int):
     return [u for u in users_list if u.age >= min_age]
 
-
+# ------------------------------------------------------------
+# GET /users/count
+# Retorna el número total de usuarios registrados
+# ------------------------------------------------------------
 @router_user.get(
     "/users/count",
     summary="Contar usuarios",
@@ -59,7 +85,10 @@ async def users_age(min_age: int):
 async def users_count():
     return {"total_usuarios": len(users_list)}
 
-
+# ------------------------------------------------------------
+# GET /user/{id}
+# Retorna un usuario específico según su ID
+# ------------------------------------------------------------
 @router_user.get(
     "/user/{id}",
     summary="Obtener usuario por id",
@@ -71,7 +100,13 @@ async def get_user(id: int):
         return {"error": "No se ha encontrado el usuario"}
     return user
 
-
+# ------------------------------------------------------------
+# POST /user
+# Crea un nuevo usuario con los datos enviados en el body (JSON)
+# - Validación: edad mínima 18
+# - Validación: ID no debe estar repetido
+# - status_code=201 indica "Creado exitosamente"
+# ------------------------------------------------------------
 @router_user.post(
     "/user",
     status_code=201,
@@ -88,7 +123,10 @@ async def create_user(user: User):
     users_list.append(user)
     return user
 
-
+# ------------------------------------------------------------
+# DELETE /user/{id}
+# Elimina un usuario existente según su ID
+# ------------------------------------------------------------
 @router_user.delete(
     "/user/{id}",
     summary="Eliminar usuario",
@@ -101,4 +139,3 @@ async def delete_user(id: int):
             return {"mensaje": "Usuario eliminado", "usuario_eliminado": eliminado.name}
 
     return {"error": "Usuario no encontrado"}
-
