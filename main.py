@@ -45,12 +45,17 @@ async def url():
 from routers.productos import router_products
 from routers.user import router_user
 from routers.categorias import router_categorias
+from routers.basic_auth_user import router_auth
+from routers.books import router_books
 
 # Vinculamos cada router a la aplicación principal
-# include_router() registra todas las rutas del router en la app
+# Importante: router_auth va ANTES que router_user
+# para evitar conflicto entre /user/me y /user/{id}
+app.include_router(router_auth)
 app.include_router(router_products)
 app.include_router(router_user)
 app.include_router(router_categorias)
+app.include_router(router_books)
 
 # ------------------------------------------------------------
 # RECURSOS ESTATICOS
@@ -63,7 +68,7 @@ from fastapi.staticfiles import StaticFiles
 # - "/static" es la ruta URL base para acceder a los archivos
 # - directory="static" es la carpeta física en el proyecto
 # - name="static" es un identificador interno (opcional)
-app.mount("/static", StaticFiles(directory = "static",name = "static"))
+app.mount("/static", StaticFiles(directory = "static"))
 
 # URL de ejemplo para acceder a un recurso estático:
 # http://127.0.0.1:8000/static/images/Bajo.webp

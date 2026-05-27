@@ -1,50 +1,44 @@
 # ============================================================
-# ROUTER: Autenticación de Usuarios
+# ROUTER: Autenticacion de Usuarios
 # ============================================================
-# Implementa un sistema de autenticación básico usando
-# OAuth2 con Bearer Token (flujo de contraseña)
+# Implementa un sistema de autenticacion usando
+# OAuth2 con Bearer Token (flujo de contrasena)
+# Autenticacion por EMAIL en lugar de username
 # ============================================================
 
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
 
-# Creamos una instancia de FastAPI para este submódulo de autenticación
-app: FastAPI = FastAPI()
+router_auth = APIRouter(tags=["auth"])
 
-# OAuth2PasswordBearer define la estrategia de autenticación:
-# - OAuth2: estándar de autorización
-# - Bearer: el cliente envía un token en el header "Authorization"
-# - tokenUrl: endpoint donde se obtendrá el token ("/login")
-oauth2: OAuth2PasswordBearer = OAuth2PasswordBearer(tokenUrl="login")
+oauth2 = OAuth2PasswordBearer(tokenUrl="login")
 
 # ------------------------------------------------------------
 # MODELOS DE DATOS
 # ------------------------------------------------------------
-# User: representa la información pública del usuario
 class User(BaseModel):
     username: str
     full_name: str
     email: str
     disable: bool
 
-# UserDB: hereda de User y agrega la contraseña (solo para uso interno)
 class UserDB(User):
     password: str
 
 # ------------------------------------------------------------
 # BASE DE DATOS SIMULADA
-# Diccionario que almacena usuarios con sus credenciales
+# Clave primaria: EMAIL
 # ------------------------------------------------------------
 users_db = {
-    "Moises": {
+    "moises.mejia1614@gmail.com": {
         "username": "mocheche",
         "full_name": "moises mejia",
         "email": "moises.mejia1614@gmail.com",
         "disable": False,
         "password": "123456"
     },
-    "Esteban": {
+    "esteban2006@gmail.com": {
         "username": "esteban16",
         "full_name": "esteban montoya",
         "email": "esteban2006@gmail.com",
@@ -56,35 +50,51 @@ users_db = {
 # ------------------------------------------------------------
 # FUNCIONES AUXILIARES
 # ------------------------------------------------------------
-# Busca un usuario en la base de datos por su clave (username)
-# y retorna un objeto UserDB con todos los datos (incluyendo password)
 def search_user_db(user_key: str):
     if user_key in users_db:
         return UserDB(**users_db[user_key])
     return None
 
-# Busca un usuario y retorna solo los datos públicos (sin password)
 def search_user(user_key: str):
     if user_key in users_db:
         return User(**users_db[user_key])
     return None
 
 # ------------------------------------------------------------
-# POST /login
-# Endpoint de inicio de sesión:
-# 1. Recibe username y password en formato de formulario OAuth2
-# 2. Verifica que el usuario exista
-# 3. Verifica que la contraseña sea correcta
-# 4. Retorna un token de acceso (en este ejemplo es el username)
+# POST /register
+# Crea un nuevo usuario validando:
+# 1. Email no repetido
+# 2. Contrasena con longitud minima
 # ------------------------------------------------------------
-@app.post("/login")
+@router_auth.post("/register", status_code=201)
+async def register(user: UserDB):
+    if user.email in users_db:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El correo ya esta registrado"
+        )
+
+    if len(user.password) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La contrasena debe tener al menos 6 caracteres"
+        )
+
+    users_db[user.email] = user.model_dump()
+    return User(**users_db[user.email])
+
+# ------------------------------------------------------------
+# POST /login
+# Inicio de sesion por EMAIL y contrasena
+# ------------------------------------------------------------
+@router_auth.post("/login")
 async def login(form: OAuth2PasswordRequestForm = Depends()):
     user_data = users_db.get(form.username)
 
     if not user_data:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El usuario no es correcto"
+            detail="El correo no esta registrado"
         )
 
     user = search_user_db(form.username)
@@ -92,40 +102,34 @@ async def login(form: OAuth2PasswordRequestForm = Depends()):
     if not form.password == user.password:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="La contraseña no es correcta"
+            detail="La contrasena no es correcta"
         )
 
-    return {"access_token": user.username, "token_type": "bearer"}
+    return {"access_token": user.email, "token_type": "bearer"}
 
 # ------------------------------------------------------------
-# FUNCION DE DEPENDENCIA: current_user
-# Se ejecuta automáticamente en las rutas protegidas
-# 1. Extrae el token del header Authorization
-# 2. Busca el usuario correspondiente
-# 3. Verifica que la cuenta no esté deshabilitada
-# 4. Retorna el usuario autenticado
+# DEPENDENCIA: current_user
 # ------------------------------------------------------------
 async def current_user(token: str = Depends(oauth2)):
     user = search_user(token)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales de autenticación inválidas"
+            detail="Credenciales de autenticacion invalidas"
         )
 
     if user.disable:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El usuario no tiene plata pa pagar la suscripción"
+            detail="El usuario no tiene plata pa pagar la suscripcion"
         )
 
     return user
 
 # ------------------------------------------------------------
 # GET /user/me
-# Ruta protegida: requiere autenticación
-# Retorna los datos del usuario autenticado (quien hizo la petición)
+# Ruta protegida: retorna el usuario autenticado
 # ------------------------------------------------------------
-@app.get("/user/me")
+@router_auth.get("/user/me")
 async def me(user: User = Depends(current_user)):
     return user

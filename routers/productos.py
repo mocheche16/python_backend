@@ -12,7 +12,7 @@ from fastapi import APIRouter
 # - prefix: todas las rutas del router comenzarán con "productos"
 # - responses: personaliza la respuesta HTTP para errores comunes
 # - tags: agrupa los endpoints en la documentación automática (Swagger)
-router_products = APIRouter(prefix="productos", responses={404: {"description": "Producto no encontrado"}}, tags = ["productos"])
+router_products = APIRouter(prefix="/productos", responses={404: {"description": "Producto no encontrado"}}, tags = ["productos"])
 
 # Base de datos simulada (lista en memoria)
 productos_lista = ["Producto 1", "Producto 2", "Producto 3", "Producto 4"]
