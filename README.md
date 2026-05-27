@@ -8,6 +8,7 @@ API REST desarrollada con **FastAPI** como proyecto de aprendizaje del SENA ADSO
 - **FastAPI** — Framework web moderno y rápido
 - **Pydantic** — Validación de datos con modelos tipados
 - **Uvicorn** — Servidor ASGI
+- **OAuth2 (Password Bearer)** — Autenticación por token
 
 ## Estructura del proyecto
 
@@ -18,10 +19,18 @@ API REST desarrollada con **FastAPI** como proyecto de aprendizaje del SENA ADSO
 │   ├── productos.py             # CRUD de productos
 │   ├── user.py                  # CRUD de usuarios con filtros
 │   ├── categorias.py            # Listado de categorías
-│   └── basic_auth_user.py       # Autenticación OAuth2 con Bearer token
+│   ├── basic_auth_user.py       # Autenticación OAuth2 con Bearer token (por email)
+│   └── books.py                 # CRUD completo de libros con imágenes
 ├── static/
 │   └── images/
-│       └── Bajo.webp            # Recurso estático de ejemplo
+│       ├── Bajo.webp
+│       ├── El gato y su soledad.png
+│       ├── El pasado nunca olvida.png
+│       ├── Habita la Sombra.png
+│       ├── La daga sin nombre.png
+│       ├── Mi portada del libro.png
+│       ├── No me dejes.png
+│       └── Penelope of sparta.png
 └── .gitignore
 ```
 
@@ -55,7 +64,7 @@ python -m fastapi dev main.py
 | GET    | `/productos/`  | Lista todos los productos      |
 | GET    | `/productos/{id}` | Obtiene un producto por índice|
 
-### Usuarios
+### Usuarios (`/user`)
 
 | Método | Ruta              | Descripción                      |
 |--------|-------------------|----------------------------------|
@@ -73,12 +82,31 @@ python -m fastapi dev main.py
 | GET    | `/categorias/`     | Lista todas las categorías          |
 | GET    | `/categorias/{id}` | Obtiene una categoría por índice    |
 
-### Autenticación (`basic_auth_user.py`)
+### Autenticación (Auth por email)
 
-| Método | Ruta       | Descripción                |
-|--------|------------|----------------------------|
-| POST   | `/login`   | Inicio de sesión (Bearer)  |
-| GET    | `/user/me` | Perfil del usuario actual  |
+| Método | Ruta          | Descripción                           | Auth |
+|--------|---------------|---------------------------------------|------|
+| POST   | `/register`   | Registro de nuevo usuario (email único)| ❌   |
+| POST   | `/login`      | Inicio de sesión con email y password  | ❌   |
+| GET    | `/user/me`    | Perfil del usuario autenticado         | ✅   |
+
+> El login retorna un **Bearer token** (el email del usuario).  
+> El registro valida que el **email no esté duplicado** y que la **contraseña tenga al menos 6 caracteres**.
+
+### Libros (`/books`)
+
+| Método | Ruta                | Descripción                           | Auth |
+|--------|---------------------|---------------------------------------|------|
+| GET    | `/books/`           | Lista todos los libros                | ❌   |
+| GET    | `/books/{id}`       | Obtiene un libro por ID               | ❌   |
+| POST   | `/books/`           | Crea un nuevo libro                   | ✅   |
+| PUT    | `/books/{id}`       | Reemplaza un libro completo           | ✅   |
+| PATCH  | `/books/{id}`       | Actualización parcial de un libro     | ✅   |
+| DELETE | `/books/{id}`       | Elimina un libro por ID               | ✅   |
+| POST   | `/books/{id}/image` | Sube una imagen para el libro         | ✅   |
+
+> Formatos de imagen permitidos: `.jpg`, `.jpeg`, `.png`, `.webp`.  
+> Las imágenes se guardan en `static/images/` y se sirven desde `/static/`.
 
 ## Documentación interactiva
 
@@ -93,4 +121,6 @@ Las imágenes y archivos estáticos se sirven desde la carpeta `static/`:
 
 ```
 http://127.0.0.1:8000/static/images/Bajo.webp
+http://127.0.0.1:8000/static/images/El gato y su soledad.png
+http://127.0.0.1:8000/static/images/Habita la Sombra.png
 ```
